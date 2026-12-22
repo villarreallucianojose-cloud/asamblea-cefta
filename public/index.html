@@ -1,0 +1,938 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Asamblea General de Estudiantes - CEFTA</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            board: '#070a0b',
+            panel: '#0e1314',
+            panelBorder: '#243130',
+            bordo: '#7a0e19',
+            bordoDark: '#4a060d',
+            oasis: '#0d6355',
+            oasisDark: '#084138',
+            gold: '#d8b25a',
+            ivory: '#f6f2eb',
+            affirmative: '#00e676',
+            negative: '#ff1744',
+            abstention: '#ffc400',
+            absent: '#24292b'
+          },
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace']
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      background-color: #070a0b;
+      color: #f6f2eb;
+      overflow-x: hidden;
+    }
+    .chamber-bg {
+      background-image:
+        radial-gradient(circle at 50% 45%, rgba(13, 99, 85, 0.16), transparent 62%),
+        radial-gradient(circle at 50% 0%, rgba(122, 14, 25, 0.24), transparent 52%),
+        linear-gradient(180deg, #090d0e 0%, #060809 100%);
+    }
+    .led-num { font-variant-numeric: tabular-nums; }
+    .glow-green { box-shadow: 0 0 18px rgba(0, 230, 118, 0.30), inset 0 0 8px rgba(0, 230, 118, 0.12); }
+    .nav-tab.active { background-color: #7a0e19; color: #ffffff; border-color: #d8b25a; }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    .seat-node { transition: transform 0.16s ease, filter 0.16s ease; cursor: pointer; }
+    .seat-node:hover { transform: scale(1.14); filter: brightness(1.22); }
+  </style>
+</head>
+<body class="min-h-screen chamber-bg flex flex-col">
+
+  <!-- Barra de navegación -->
+  <nav class="bg-[#0b0e10]/95 backdrop-blur border-b border-panelBorder sticky top-0 z-40 px-3 py-2">
+    <div class="w-full max-w-[1680px] mx-auto flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5">
+        <span class="text-xs font-extrabold uppercase tracking-wider text-ivory">CEFTA • Asamblea General de Estudiantes</span>
+        <span id="syncStatus" role="status" class="text-[10px] font-mono flex items-center gap-1 text-abstention">Conectando…</span>
+      </div>
+      <div class="flex items-center gap-1.5">
+        <button type="button" onclick="switchRoute('tablero')" id="tabBtn-tablero" class="nav-tab text-xs font-bold px-3 py-1.5 rounded-lg border border-panelBorder text-stone-300 hover:text-white transition active">Tablero Recinto</button>
+        <button type="button" onclick="switchRoute('votar')" id="tabBtn-votar" class="nav-tab text-xs font-bold px-3 py-1.5 rounded-lg border border-panelBorder text-stone-300 hover:text-white transition">Mi Banca / Votar</button>
+        <button type="button" onclick="switchRoute('admin')" id="tabBtn-admin" class="nav-tab hidden text-xs font-bold px-3 py-1.5 rounded-lg border border-gold/60 text-gold hover:text-white transition">Mesa (Presidencia)</button>
+      </div>
+    </div>
+  </nav>
+
+  <!-- VISTA TABLERO -->
+  <div id="view-tablero" class="view-section w-full max-w-[1680px] mx-auto p-2 sm:p-4 flex flex-col gap-3 flex-grow">
+
+    <!-- Header estilo Diputados -->
+    <header class="bg-gradient-to-r from-bordoDark via-bordo to-[#5d0912] border-y-2 border-gold rounded-xl px-4 py-3 shadow-2xl flex flex-col xl:flex-row items-stretch xl:items-center justify-between gap-3">
+      <div class="flex items-center gap-3.5 min-w-0">
+        <div class="flex flex-col items-center justify-center shrink-0 pr-3 border-r border-gold/35">
+          <div class="bg-white/95 rounded-lg px-2 py-1 shadow-md">
+            <img
+              src="https://lh3.googleusercontent.com/d/18gcuiztRiLWH8SzryzLTnIZ5_A0OApI0"
+              alt="Logo OASIS"
+              class="h-10 w-auto object-contain"
+              referrerpolicy="no-referrer"
+            />
+          </div>
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-base sm:text-xl font-black uppercase tracking-wide text-ivory leading-tight">Asamblea General de Estudiantes</h1>
+          <p id="boardTopic" class="text-xs font-semibold uppercase tracking-wide text-amber-100/90 truncate">Tratamiento del Orden del Día (33 Bancas + Presidencia CD)</p>
+          <div class="flex flex-wrap items-center gap-2 mt-1 text-[10px] font-mono uppercase text-gold/95">
+            <span id="boardFasePill" class="px-2 py-0.5 rounded bg-black/35 border border-gold/30">1. En Espera</span>
+            <span id="majorityReq">Mayoría req.: -</span>
+            <span>•</span>
+            <span id="quorumInline">Quórum: 0/17</span>
+            <span>•</span>
+            <span class="text-emerald-200">Presidencia CD: Voz y Voto</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 sm:grid-cols-4 xl:flex items-center gap-2 shrink-0">
+        <div id="resultBox" class="col-span-2 sm:col-span-4 xl:col-span-1 px-3.5 py-2 rounded-lg bg-black/50 border border-gold/45 text-center min-w-[168px]">
+          <div id="resultText" class="font-mono led-num text-lg sm:text-xl font-black text-stone-200 leading-none">EN ESPERA</div>
+          <div id="resultSubtext" class="text-[10px] font-mono text-amber-100/80 mt-1">0/17 para quórum</div>
+        </div>
+
+        <div class="col-span-2 sm:col-span-2 flex items-center justify-around gap-3 bg-black/55 border border-white/15 rounded-lg px-3 py-2">
+          <div class="text-center min-w-[52px]">
+            <div id="affirmativeCount" class="font-mono led-num text-2xl sm:text-3xl font-black text-affirmative leading-none">0</div>
+            <div class="text-[9px] font-bold uppercase tracking-wider text-affirmative/90 mt-1">Afirmativos</div>
+          </div>
+          <div class="text-center min-w-[52px]">
+            <div id="negativeCount" class="font-mono led-num text-2xl sm:text-3xl font-black text-negative leading-none">0</div>
+            <div class="text-[9px] font-bold uppercase tracking-wider text-negative/90 mt-1">Negativos</div>
+          </div>
+          <div class="text-center min-w-[58px]">
+            <div id="abstentionCount" class="font-mono led-num text-2xl sm:text-3xl font-black text-abstention leading-none">0</div>
+            <div class="text-[9px] font-bold uppercase tracking-wider text-abstention/90 mt-1">Abstención</div>
+          </div>
+        </div>
+
+        <div class="rounded-lg bg-affirmative/20 border-2 border-affirmative px-3 py-2 text-center min-w-[84px] glow-green">
+          <div id="presentCount" class="font-mono led-num text-2xl sm:text-3xl font-black text-affirmative leading-none">0</div>
+          <div id="presentLabel" class="text-[9px] font-extrabold uppercase tracking-wider text-ivory mt-1">Presentes</div>
+        </div>
+
+        <div class="rounded-lg bg-negative/20 border-2 border-negative px-3 py-2 text-center min-w-[84px]">
+          <div id="absentCount" class="font-mono led-num text-2xl sm:text-3xl font-black text-negative leading-none">33</div>
+          <div id="absentLabel" class="text-[9px] font-extrabold uppercase tracking-wider text-ivory mt-1">Ausentes</div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Hemiciclo semicircular -->
+    <main class="bg-panel/95 border border-panelBorder rounded-2xl p-3 sm:p-5 shadow-2xl flex-grow flex flex-col justify-between gap-3 relative overflow-hidden">
+
+      <!-- Barra superior de referencia + banca seleccionada -->
+      <div class="flex flex-wrap items-center justify-between gap-2 text-[10px] font-mono">
+        <div id="selectedSeatInfo" class="px-3 py-1 rounded-lg bg-black/60 border border-gold/40 text-ivory">
+          Clic en cualquier banca para ver carrera, representación y estado.
+        </div>
+        <span id="presVoteIndicator" class="px-2.5 py-1 rounded-lg bg-bordo/70 border border-gold/50 text-ivory font-bold uppercase">
+          Presidencia CD: AUSENTE • Voto: Sin emitir
+        </span>
+      </div>
+
+      <!-- Leyenda rápida de siglas oficiales -->
+      <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-[10px] font-mono text-stone-300">
+        <span><strong class="text-gold">TUGT:</strong> Guía (01-06)</span>
+        <span><strong class="text-gold">TUGTyV:</strong> Gestión (07-13)</span>
+        <span><strong class="text-gold">TUGA:</strong> Gastronomía (14-19)</span>
+        <span><strong class="text-gold">TUGP:</strong> Guardaparque (20-24)</span>
+        <span><strong class="text-gold">TUH:</strong> Hotelería (25-30)</span>
+        <span><strong class="text-gold">CCC:</strong> Licenciatura (31-33)</span>
+      </div>
+
+      <!-- SVG Hemiciclo -->
+      <div class="w-full flex items-center justify-center relative">
+        <svg id="hemicycleSvg" viewBox="0 0 1180 560" class="w-full max-w-[1380px] h-auto select-none" xmlns="http://www.w3.org/2000/svg"></svg>
+        <div id="seatTooltip" class="hidden fixed z-50 pointer-events-none bg-[#0b0e10]/95 border border-gold text-ivory text-[11px] font-mono px-3 py-1.5 rounded-lg shadow-2xl"></div>
+      </div>
+
+      <!-- Zócalo inferior esmeralda -->
+      <footer class="bg-gradient-to-r from-oasisDark via-oasis to-oasisDark border-t-2 border-gold rounded-xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5">
+          <span class="w-2.5 h-2.5 rounded-full bg-affirmative inline-block"></span>
+          <span class="text-xs sm:text-sm font-black uppercase tracking-wider text-ivory">Asamblea General de Estudiantes — CEFTA</span>
+          <span id="quorumBadge" class="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-black/35 text-negative border border-negative/60">SIN QUÓRUM</span>
+        </div>
+        <div class="flex items-center gap-3 text-xs font-mono text-ivory">
+          <span id="votesCastLabel">0 emitidos (0 pres.)</span>
+          <span class="px-2.5 py-0.5 rounded bg-black/35 border border-gold/40 font-black" id="liveClock">--:--:--</span>
+        </div>
+      </footer>
+    </main>
+  </div>
+
+  <!-- VISTA VOTAR / MI BANCA -->
+  <div id="view-votar" class="view-section w-full max-w-md mx-auto p-4 flex-grow flex flex-col justify-center gap-4 hidden">
+    <div id="cardLogin" class="bg-panel border border-panelBorder rounded-2xl p-5 shadow-2xl">
+      <div class="text-center mb-4">
+        <span class="text-[10px] font-mono font-bold uppercase tracking-[0.2em] text-gold">Acreditación de Asamblea</span>
+        <h2 class="text-xl font-black text-ivory mt-1">Ingreso a Mi Banca</h2>
+        <p class="text-xs text-stone-400 mt-1">Seleccioná tu banca o Presidencia de la CD e ingresá tu PIN.</p>
+      </div>
+      <div class="flex flex-col gap-3">
+        <div>
+          <label for="loginMemberId" class="block text-xs font-semibold text-stone-300 mb-1">Banca / Cargo</label>
+          <select id="loginMemberId" class="w-full bg-black/65 border border-panelBorder rounded-xl px-3 py-2.5 text-ivory font-mono text-xs focus:border-gold outline-none"></select>
+        </div>
+        <div>
+          <label for="loginPin" class="block text-xs font-semibold text-stone-300 mb-1">PIN Individual</label>
+          <input id="loginPin" type="password" inputmode="numeric" placeholder="Ingresá tu PIN" class="w-full bg-black/65 border border-panelBorder rounded-xl px-3 py-2.5 text-ivory font-mono text-center tracking-widest text-sm focus:border-gold outline-none" />
+        </div>
+        <button id="btnLogin" type="button" onclick="loginUser()" class="w-full mt-2 bg-bordo hover:bg-bordoDark border border-gold/60 text-ivory font-extrabold py-3 rounded-xl text-sm uppercase tracking-wider transition">
+          Ingresar al Recinto
+        </button>
+      </div>
+    </div>
+
+    <div id="cardSession" class="hidden bg-panel border border-panelBorder rounded-2xl p-5 shadow-2xl flex flex-col gap-4">
+      <div class="flex items-center justify-between border-b border-panelBorder pb-3">
+        <div>
+          <span class="text-[10px] uppercase text-stone-400 font-bold block">Banca Acreditada</span>
+          <span id="sessionName" class="font-mono text-sm font-extrabold text-ivory">Banca</span>
+          <span id="sessionRoleBadge" class="text-[10px] font-bold px-2 py-0.5 rounded bg-oasis/25 text-emerald-200 border border-oasis/60 inline-block mt-1">Titular</span>
+        </div>
+        <button type="button" onclick="logoutUser()" class="text-xs text-stone-400 hover:text-gold border border-panelBorder px-2.5 py-1.5 rounded-lg">Salir</button>
+      </div>
+
+      <div class="bg-black/50 border border-panelBorder rounded-xl p-3 text-center">
+        <span class="text-xs text-stone-300 block mb-2">Acreditación para Quórum</span>
+        <button type="button" id="btnDarPresente" onclick="toggleAsistenciaPropia()" class="w-full py-3 rounded-xl font-extrabold text-sm uppercase tracking-wider border transition">
+          Dar el Presente
+        </button>
+      </div>
+
+      <div id="sectionVoting" class="flex flex-col gap-3">
+        <div class="bg-black/60 border border-panelBorder rounded-xl p-3 text-center">
+          <span class="text-[10px] uppercase tracking-widest text-gold font-bold block">Moción en Tratamiento</span>
+          <p id="votingTopicLabel" class="text-xs font-semibold text-ivory mt-1">-</p>
+        </div>
+        <div id="votingStatusBanner" class="rounded-xl border p-2.5 text-center font-bold text-xs uppercase"></div>
+        <div id="votingActions" class="flex flex-col gap-2.5">
+          <button type="button" onclick="emitirVoto('A')" class="btn-vote w-full py-4 rounded-xl bg-affirmative/15 hover:bg-affirmative/25 border-2 border-affirmative text-affirmative font-black text-base tracking-wider uppercase">Afirmativo</button>
+          <button type="button" onclick="emitirVoto('N')" class="btn-vote w-full py-4 rounded-xl bg-negative/15 hover:bg-negative/25 border-2 border-negative text-negative font-black text-base tracking-wider uppercase">Negativo</button>
+          <button type="button" onclick="emitirVoto('AB')" class="btn-vote w-full py-4 rounded-xl bg-abstention/15 hover:bg-abstention/25 border-2 border-abstention text-abstention font-black text-base tracking-wider uppercase">Abstención</button>
+        </div>
+        <div id="voteRecordedBox" class="hidden rounded-xl bg-emerald-950/40 border border-affirmative/50 p-2.5 text-center">
+          <span class="text-xs text-stone-300">Voto registrado en acta:</span>
+          <strong id="voteRecordedValue" class="block font-mono text-sm uppercase text-affirmative font-black mt-0.5"></strong>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- VISTA ADMIN / PRESIDENCIA -->
+  <div id="view-admin" class="view-section hidden w-full max-w-[1400px] mx-auto p-3 sm:p-5 flex-grow flex flex-col gap-4">
+    <div class="bg-panel border border-gold/50 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-2 shadow-xl">
+      <div class="flex items-center gap-2">
+        <span class="text-xs font-bold uppercase px-2.5 py-1 rounded bg-bordo text-ivory border border-gold/60">Mesa de Conducción</span>
+        <h2 class="text-sm font-black text-ivory uppercase">Presidencia</h2>
+      </div>
+      <span class="text-xs font-mono text-affirmative">Presidencia al centro • Voz y voto • CD sin voto</span>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+      <div class="lg:col-span-6 bg-panel border border-panelBorder rounded-2xl p-4 flex flex-col gap-3 shadow-lg">
+        <h3 class="text-sm font-extrabold uppercase tracking-wider text-gold">Título de la Moción / Orden del Día</h3>
+        <div class="flex gap-2">
+          <input id="inputTopic" type="text" maxlength="250" class="flex-grow bg-black/65 border border-panelBorder rounded-xl px-3 py-2 text-sm text-ivory focus:border-gold outline-none" placeholder="Texto de la moción" />
+          <button type="button" onclick="saveTopic()" class="bg-bordo hover:bg-bordoDark text-ivory font-bold text-xs px-4 py-2 rounded-xl border border-gold/50">Actualizar</button>
+        </div>
+        <p class="text-[11px] text-stone-400">El texto se propaga en directo al tablero proyector y a las bancas.</p>
+      </div>
+
+      <div class="lg:col-span-6 bg-panel border border-panelBorder rounded-2xl p-4 flex flex-col justify-between gap-3 shadow-lg">
+        <div class="flex items-center justify-between">
+          <h3 class="text-sm font-extrabold uppercase tracking-wider text-gold">Control de Fases de Sesión</h3>
+          <span id="adminFaseStatus" class="text-xs font-mono font-bold px-2 py-0.5 rounded bg-stone-800 text-stone-300">1. EN ESPERA</span>
+        </div>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+          <button type="button" onclick="setFaseState('espera')" class="py-2.5 rounded-xl bg-stone-800 hover:bg-stone-700 text-stone-200 font-bold text-xs uppercase">1. Espera</button>
+          <button type="button" onclick="setFaseState('debate')" class="py-2.5 rounded-xl bg-oasis/25 hover:bg-oasis/40 border border-oasis text-emerald-200 font-bold text-xs uppercase">2. Debate</button>
+          <button type="button" onclick="setFaseState('votacion')" class="py-2.5 rounded-xl bg-affirmative/20 hover:bg-affirmative/30 border border-affirmative text-affirmative font-extrabold text-xs uppercase">3. Votación</button>
+          <button type="button" onclick="setFaseState('resultado')" class="py-2.5 rounded-xl bg-negative/20 hover:bg-negative/30 border border-negative text-negative font-extrabold text-xs uppercase">4. Resultado</button>
+        </div>
+        <div class="grid grid-cols-2 gap-2 pt-1 border-t border-panelBorder">
+          <button type="button" onclick="resetVotesOnly()" class="py-2 rounded-xl bg-amber-950/60 hover:bg-amber-900/70 border border-abstention/60 text-abstention font-bold text-xs uppercase">Reiniciar Votos</button>
+          <button type="button" onclick="resetFull()" class="py-2 rounded-xl bg-red-950/60 hover:bg-red-900/70 border border-red-500/60 text-red-300 font-bold text-xs uppercase">Reiniciar Asamblea</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="fixed bottom-5 right-5 bg-panel border border-gold text-ivory text-xs font-semibold px-4 py-2.5 rounded-xl shadow-2xl opacity-0 pointer-events-none transition-opacity duration-200 z-50"></div>
+
+  <script>
+    const TOTAL_DELEGATES = 33;
+    const QUORUM_MIN = 17;
+
+    // Comisión Directiva (8): solo Presidencia vota.
+    const CD_BOARD = [
+      { id: 101, seat: "CD 01", shortTag: "PRESIDENCIA", career: "Comisión Directiva", rep: "Presidente del Centro de Estudiantes", canVote: true, isPresident: true },
+      { id: 102, seat: "CD 02", shortTag: "SEC. GRAL.", career: "Comisión Directiva", rep: "Secretaría General", canVote: false },
+      { id: 103, seat: "CD 03", shortTag: "ASUNTOS EST.", career: "Comisión Directiva", rep: "Asuntos Estudiantiles (Vacante)", canVote: false },
+      { id: 104, seat: "CD 04", shortTag: "REC. Y CULT.", career: "Comisión Directiva", rep: "Recreación y Cultura", canVote: false },
+      { id: 105, seat: "CD 05", shortTag: "AMBIENTE", career: "Comisión Directiva", rep: "Secretaría de Ambiente", canVote: false },
+      { id: 106, seat: "CD 06", shortTag: "FINANZAS", career: "Comisión Directiva", rep: "Secretaría de Finanzas", canVote: false },
+      { id: 107, seat: "CD 07", shortTag: "PRENSA", career: "Comisión Directiva", rep: "Prensa y Difusión", canVote: false },
+      { id: 108, seat: "CD 08", shortTag: "ACTAS", career: "Comisión Directiva", rep: "Secretaría de Actas", canVote: false }
+    ];
+
+    // 33 Delegados Titulares con siglas oficiales
+    const DELEGATES = [
+      { id: 1,  seat: "Banca 01", shortTag: "TUGT 1°C1", career: "TUGT — Guía de Turismo", rep: "Primer año COM 1", canVote: true },
+      { id: 2,  seat: "Banca 02", shortTag: "TUGT 1°C2", career: "TUGT — Guía de Turismo", rep: "Primer año COM 2", canVote: true },
+      { id: 3,  seat: "Banca 03", shortTag: "TUGT 2°C1", career: "TUGT — Guía de Turismo", rep: "Segundo año COM 1", canVote: true },
+      { id: 4,  seat: "Banca 04", shortTag: "TUGT 2°C2", career: "TUGT — Guía de Turismo", rep: "Segundo año COM 2", canVote: true },
+      { id: 5,  seat: "Banca 05", shortTag: "TUGT 3°C1", career: "TUGT — Guía de Turismo", rep: "Tercer año COM 1", canVote: true },
+      { id: 6,  seat: "Banca 06", shortTag: "TUGT 3°C2", career: "TUGT — Guía de Turismo", rep: "Tercer año COM 2", canVote: true },
+
+      { id: 7,  seat: "Banca 07", shortTag: "TUGTyV 1°C1", career: "TUGTyV — Gestión de Viajes y Turismo", rep: "Primer año COM 1", canVote: true },
+      { id: 8,  seat: "Banca 08", shortTag: "TUGTyV 1°C2", career: "TUGTyV — Gestión de Viajes y Turismo", rep: "Primer año COM 2", canVote: true },
+      { id: 9,  seat: "Banca 09", shortTag: "TUGTyV 1°C3", career: "TUGTyV — Gestión de Viajes y Turismo", rep: "Primer año COM 3", canVote: true },
+      { id: 10, seat: "Banca 10", shortTag: "TUGTyV 2°C1", career: "TUGTyV — Gestión de Viajes y Turismo", rep: "Segundo año COM 1", canVote: true },
+      { id: 11, seat: "Banca 11", shortTag: "TUGTyV 2°C2", career: "TUGTyV — Gestión de Viajes y Turismo", rep: "Segundo año COM 2", canVote: true },
+      { id: 12, seat: "Banca 12", shortTag: "TUGTyV 3°C1", career: "TUGTyV — Gestión de Viajes y Turismo", rep: "Tercer año COM 1", canVote: true },
+      { id: 13, seat: "Banca 13", shortTag: "TUGTyV 3°C2", career: "TUGTyV — Gestión de Viajes y Turismo", rep: "Tercer año COM 2", canVote: true },
+
+      { id: 14, seat: "Banca 14", shortTag: "TUGA 1°C1", career: "TUGA — Gastronomía", rep: "Primer año COM 1", canVote: true },
+      { id: 15, seat: "Banca 15", shortTag: "TUGA 1°C2", career: "TUGA — Gastronomía", rep: "Primer año COM 2", canVote: true },
+      { id: 16, seat: "Banca 16", shortTag: "TUGA 2°C1", career: "TUGA — Gastronomía", rep: "Segundo año COM 1", canVote: true },
+      { id: 17, seat: "Banca 17", shortTag: "TUGA 2°C2", career: "TUGA — Gastronomía", rep: "Segundo año COM 2", canVote: true },
+      { id: 18, seat: "Banca 18", shortTag: "TUGA 3°C1", career: "TUGA — Gastronomía", rep: "Tercer año COM 1", canVote: true },
+      { id: 19, seat: "Banca 19", shortTag: "TUGA 3°C2", career: "TUGA — Gastronomía", rep: "Tercer año COM 2", canVote: true },
+
+      { id: 20, seat: "Banca 20", shortTag: "TUGP 1°C1", career: "TUGP — Guardaparque", rep: "Primer año COM 1", canVote: true },
+      { id: 21, seat: "Banca 21", shortTag: "TUGP 1°C2", career: "TUGP — Guardaparque", rep: "Primer año COM 2", canVote: true },
+      { id: 22, seat: "Banca 22", shortTag: "TUGP 2°C1", career: "TUGP — Guardaparque", rep: "Segundo año COM 1", canVote: true },
+      { id: 23, seat: "Banca 23", shortTag: "TUGP 2°C2", career: "TUGP — Guardaparque", rep: "Segundo año COM 2", canVote: true },
+      { id: 24, seat: "Banca 24", shortTag: "TUGP 3°", career: "TUGP — Guardaparque", rep: "Tercer año", canVote: true },
+
+      { id: 25, seat: "Banca 25", shortTag: "TUH 1°C1", career: "TUH — Hotelería", rep: "Primer año COM 1", canVote: true },
+      { id: 26, seat: "Banca 26", shortTag: "TUH 1°C2", career: "TUH — Hotelería", rep: "Primer año COM 2", canVote: true },
+      { id: 27, seat: "Banca 27", shortTag: "TUH 2°C1", career: "TUH — Hotelería", rep: "Segundo año COM 1", canVote: true },
+      { id: 28, seat: "Banca 28", shortTag: "TUH 2°C2", career: "TUH — Hotelería", rep: "Segundo año COM 2", canVote: true },
+      { id: 29, seat: "Banca 29", shortTag: "TUH 3°C1", career: "TUH — Hotelería", rep: "Tercer año COM 1", canVote: true },
+      { id: 30, seat: "Banca 30", shortTag: "TUH 3°C2", career: "TUH — Hotelería", rep: "Tercer año COM 2", canVote: true },
+
+      { id: 31, seat: "Banca 31", shortTag: "CCC 1°C", career: "CCC — Licenciatura en Turismo", rep: "Primer cuatrimestre", canVote: true },
+      { id: 32, seat: "Banca 32", shortTag: "CCC 2°C", career: "CCC — Licenciatura en Turismo", rep: "Segundo cuatrimestre", canVote: true },
+      { id: 33, seat: "Banca 33", shortTag: "CCC 3°C", career: "CCC — Licenciatura en Turismo", rep: "Tercer cuatrimestre", canVote: true }
+    ];
+
+    const ALL_MEMBERS = [...CD_BOARD, ...DELEGATES];
+
+    function buildInitialState() {
+      return {
+        topic: 'Tratamiento del Orden del Día (33 Bancas + Presidencia CD)',
+        fase: 'espera',
+        seats: ALL_MEMBERS.map((m) => ({ ...m, present: false, vote: 'none' }))
+      };
+    }
+
+    let appState = buildInitialState();
+    let revision = -1;
+    let currentUser = null;
+    let selectedSeatId = 101;
+    let memberPin = '';
+    let connection = 'connecting';
+    let refreshing = false;
+    let pending = false;
+    let requestSequence = 0;
+    let connectionSequence = 0;
+    let topicDirty = false;
+
+    function setConnection(next, sequence) {
+      if (sequence < connectionSequence) return;
+      connectionSequence = sequence;
+      if (connection === next) return;
+      connection = next;
+      const status = document.getElementById('syncStatus');
+      status.classList.toggle('text-affirmative', next === 'live');
+      status.classList.toggle('text-abstention', next !== 'live');
+      status.textContent = next === 'live'
+        ? '● En vivo'
+        : revision < 0 ? 'Conectando con la sesión…' : 'Sin conexión · mostrando últimos datos';
+      renderControls();
+    }
+
+    function acceptState(snapshot) {
+      if (!snapshot || !snapshot.state || !Number.isInteger(snapshot.revision) || snapshot.revision <= revision) return;
+      revision = snapshot.revision;
+      const { seats, ...state } = snapshot.state;
+      appState = {
+        topic: state.topic || 'Tratamiento del Orden del Día (33 Bancas + Presidencia CD)',
+        fase: state.fase || 'espera',
+        seats: ALL_MEMBERS.map((member) => {
+          const found = Array.isArray(seats) ? seats.find((s) => Number(s.id) === member.id) : null;
+          return {
+            ...member,
+            present: found ? Boolean(found.present) : false,
+            vote: found && found.vote ? found.vote : 'none'
+          };
+        })
+      };
+      renderAll();
+    }
+
+    async function requestAssembly(payload) {
+      const sequence = ++requestSequence;
+      let response, snapshot;
+      try {
+        response = await fetch('/api/assembly', {
+          cache: 'no-store',
+          signal: AbortSignal.timeout(6000),
+          ...(payload && {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          })
+        });
+        snapshot = await response.json();
+        if (response.ok && (!snapshot.state || !Number.isInteger(snapshot.revision))) throw new Error();
+      } catch {
+        setConnection('offline', sequence);
+        throw new Error('No se pudo confirmar la operación. Revisá la conexión.');
+      }
+      if (snapshot.state) acceptState(snapshot);
+      setConnection(response.status >= 500 ? 'offline' : 'live', sequence);
+      if (!response.ok) throw new Error(snapshot.error || 'No se pudo completar la operación.');
+    }
+
+    async function refreshAssembly() {
+      if (refreshing || pending || document.hidden) return;
+      refreshing = true;
+      try { await requestAssembly(); } catch { return; } finally { refreshing = false; }
+    }
+
+    async function submitAction(payload, onSuccess) {
+      if (pending || connection !== 'live') return;
+      pending = true;
+      renderControls();
+      try {
+        await requestAssembly(payload);
+        onSuccess();
+      } catch (error) {
+        showToast(error.message);
+      } finally {
+        pending = false;
+        renderAll();
+      }
+    }
+
+    function changeAssembly(action, details, message) {
+      if (!currentUser) return;
+      return submitAction({ seatId: currentUser.id, pin: memberPin, action, ...details }, () => {
+        if (typeof message === 'function') message();
+        else showToast(message);
+      });
+    }
+
+    function switchRoute(view) {
+      const valid = ['tablero', 'votar', 'admin'].includes(view) ? view : 'tablero';
+      if (valid === 'admin' && (!currentUser || !currentUser.isPresident)) {
+        showToast('Acceso restringido únicamente a Presidencia');
+        return;
+      }
+      document.querySelectorAll('.view-section').forEach((el) => el.classList.add('hidden'));
+      document.getElementById(`view-${valid}`).classList.remove('hidden');
+      document.querySelectorAll('.nav-tab').forEach((tab) => {
+        tab.classList.toggle('active', tab.id === `tabBtn-${valid}`);
+      });
+    }
+
+    function initLoginOptions() {
+      const select = document.getElementById('loginMemberId');
+      select.innerHTML = '';
+
+      const gCD = document.createElement('optgroup');
+      gCD.label = 'Comisión Directiva (8)';
+      CD_BOARD.forEach((m) => {
+        const opt = document.createElement('option');
+        opt.value = m.id;
+        opt.textContent = m.canVote ? `${m.seat} — m.rep(Vozyvoto)`:`{m.seat} — ${m.rep} (Sin voto)`;
+        gCD.appendChild(opt);
+      });
+      select.appendChild(gCD);
+
+      const gDel = document.createElement('optgroup');
+      gDel.label = 'Delegados Titulares (33)';
+      DELEGATES.forEach((m) => {
+        const opt = document.createElement('option');
+        opt.value = m.id;
+        opt.textContent = `${m.seat} — ${m.career} · ${m.rep}`;
+        gDel.appendChild(opt);
+      });
+      select.appendChild(gDel);
+    }
+
+    window.loginUser = () => {
+      const memberId = Number(document.getElementById('loginMemberId').value);
+      const pinInput = document.getElementById('loginPin');
+      const pin = pinInput.value.trim();
+      const member = ALL_MEMBERS.find((m) => m.id === memberId);
+      if (!member || !pin) return showToast('Seleccioná tu banca e ingresá tu PIN.');
+      submitAction({ action: 'checkPin', seatId: memberId, pin }, () => {
+        currentUser = member;
+        selectedSeatId = member.id;
+        memberPin = pin;
+        pinInput.value = '';
+        showToast(`Ingreso confirmado: ${member.seat}`);
+        switchRoute(member.isPresident ? 'admin' : 'votar');
+      });
+    };
+
+    window.logoutUser = () => {
+      if (pending) return;
+      currentUser = null;
+      memberPin = '';
+      topicDirty = false;
+      showToast('Sesión cerrada');
+      switchRoute('votar');
+      renderAll();
+    };
+
+    window.toggleAsistenciaPropia = () => {
+      if (!currentUser) return;
+      const s = appState.seats.find((x) => x.id === currentUser.id);
+      if (!s) return;
+      const present = !s.present;
+      changeAssembly('attendance', { present }, present ? 'Presencia registrada (Presente)' : 'Presencia retirada (Ausente)');
+    };
+
+    window.emitirVoto = (tipo) => {
+      if (!currentUser) return;
+      if (!currentUser.canVote) return showToast('Tu secretaría de CD no tiene voto en Asamblea');
+      if (appState.fase !== 'votacion') return showToast('La votación no se encuentra activa');
+      const s = appState.seats.find((x) => x.id === currentUser.id);
+      if (!s || !s.present) return showToast('Debés dar el presente para votar');
+      changeAssembly('vote', { vote: tipo }, 'Voto computado correctamente');
+    };
+
+    window.setFaseState = (fase) => changeAssembly('phase', { phase: fase }, `Fase actualizada: ${fase.toUpperCase()}`);
+    window.saveTopic = () => {
+      const input = document.getElementById('inputTopic');
+      const draft = input.value;
+      const topic = draft.trim() || 'Tratamiento del Orden del Día (33 Bancas + Presidencia CD)';
+      changeAssembly('topic', { topic }, () => {
+        if (input.value === draft) topicDirty = false;
+        showToast('Moción actualizada');
+      });
+    };
+    window.resetVotesOnly = () => { if (confirm('¿Reiniciar todos los votos emitidos?')) changeAssembly('resetVotes', {}, 'Votos reiniciados'); };
+    window.resetFull = () => { if (confirm('¿Reiniciar toda la asamblea (presentes y votos)?')) changeAssembly('resetAssembly', {}, 'Asamblea reiniciada a cero'); };
+
+    function renderAll() {
+      document.getElementById('tabBtn-admin').classList.toggle('hidden', !(currentUser && currentUser.isPresident));
+      renderBoard();
+      renderControls();
+    }
+
+    function renderControls() {
+      const blocked = connection !== 'live' || pending;
+      document.getElementById('btnLogin').disabled = blocked;
+      document.querySelectorAll('#view-admin button').forEach((b) => { b.disabled = blocked; });
+      renderVotar();
+      renderAdmin();
+    }
+
+    function getSeatColors(s) {
+      if (!s.present) return { fill: '#22282b', stroke: '#5a666b', label: 'AUSENTE' };
+      if (s.vote === 'A') return { fill: '#00e676', stroke: '#d8ffe9', label: 'AFIRMATIVO' };
+      if (s.vote === 'N') return { fill: '#ff1744', stroke: '#ffd6dd', label: 'NEGATIVO' };
+      if (s.vote === 'AB') return { fill: '#ffc400', stroke: '#fff3c4', label: 'ABSTENCIÓN' };
+      return { fill: '#0d8f79', stroke: '#86efac', label: 'PRESENTE' };
+    }
+
+    function svgEl(tag, attrs = {}) {
+      const el = document.createElementNS('http://www.w3.org/2000/svg', tag);
+      for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
+      return el;
+    }
+
+    function renderSelectedInfo(seats) {
+      const s = seats.find((x) => x.id === selectedSeatId) || seats[0];
+      if (!s) return;
+      const col = getSeatColors(s);
+      const votoTxt = s.canVote ? col.label : `${col.label} • SIN VOTO`;
+      document.getElementById('selectedSeatInfo').innerHTML =
+        `<strong class="text-gold">s.seat</strong>·<spanclass="text-ivoryfont-bold">{s.career}</span> (s.rep)—<spanclass="font-bold">{votoTxt}</span>`;
+    }
+
+    function attachSeatEvents(el, seat, seats) {
+      const tip = document.getElementById('seatTooltip');
+      const col = getSeatColors(seat);
+      const text = `${seat.seat} · seat.career({seat.rep}) — ${seat.canVote ? col.label : col.label + ' · SIN VOTO'}`;
+      el.addEventListener('mouseenter', (e) => {
+        tip.textContent = text;
+        tip.classList.remove('hidden');
+        tip.style.left = `${e.clientX + 14}px`;
+        tip.style.top = `${e.clientY - 28}px`;
+      });
+      el.addEventListener('mousemove', (e) => {
+        tip.style.left = `${e.clientX + 14}px`;
+        tip.style.top = `${e.clientY - 28}px`;
+      });
+      el.addEventListener('mouseleave', () => tip.classList.add('hidden'));
+      el.addEventListener('click', () => {
+        selectedSeatId = seat.id;
+        renderSelectedInfo(seats);
+      });
+    }
+
+    function renderHemicycle(seats) {
+      const svg = document.getElementById('hemicycleSvg');
+      svg.innerHTML = '';
+      const cx = 590, cy = 400;
+
+      // Guías de arcos
+      [175, 255, 335].forEach((r, idx) => {
+        svg.appendChild(svgEl('path', {
+          d: `M ${cx - r} ${cy} A ${r} ${r} 0 0 1 ${cx + r} ${cy}`,
+          fill: 'none',
+          stroke: idx === 1 ? '#7a0e19' : '#2d403d',
+          'stroke-width': idx === 1 ? '2' : '1.5',
+          'stroke-dasharray': idx === 1 ? '6 6' : 'none',
+          opacity: '0.55'
+        }));
+      });
+
+      const delegates = seats.filter((s) => s.id <= TOTAL_DELEGATES);
+      const cdSeats = seats.filter((s) => s.id > TOTAL_DELEGATES);
+      const pres = cdSeats.find((s) => s.isPresident);
+      const cdOthers = cdSeats.filter((s) => !s.isPresident);
+
+      // 3 arcos concéntricos para los 33 delegados
+      const rings = [
+        { list: delegates.slice(0, 9),   r: 175 },
+        { list: delegates.slice(9, 20),  r: 255 },
+        { list: delegates.slice(20, 33), r: 335 }
+      ];
+
+      rings.forEach(({ list, r }) => {
+        const n = list.length;
+        list.forEach((seat, i) => {
+          const angle = Math.PI - ((i + 0.5) / n) * Math.PI;
+          const x = cx + r * Math.cos(angle);
+          const y = cy - r * Math.sin(angle);
+          const col = getSeatColors(seat);
+
+          const g = svgEl('g', { class: 'seat-node' });
+          g.appendChild(svgEl('rect', {
+            x: x - 36, y: y - 18, width: 72, height: 36, rx: 8,
+            fill: col.fill,
+            stroke: selectedSeatId === seat.id ? '#d8b25a' : col.stroke,
+            'stroke-width': selectedSeatId === seat.id ? '3' : '1.8'
+          }));
+
+          const darkText = seat.present && seat.vote !== 'none';
+          const tNum = svgEl('text', {
+            x, y: y - 3,
+            'text-anchor': 'middle',
+            fill: darkText ? '#07100c' : '#f6f2eb',
+            'font-size': '10',
+            'font-weight': '900',
+            'font-family': 'JetBrains Mono, monospace'
+          });
+          tNum.textContent = (seat.seat || `Banca ${seat.id}`).replace('Banca ', 'B.');
+
+          const tTag = svgEl('text', {
+            x, y: y + 10,
+            'text-anchor': 'middle',
+            fill: darkText ? '#07100c' : '#d8b25a',
+            'font-size': '7.4',
+            'font-weight': '800',
+            'font-family': 'Inter, sans-serif'
+          });
+          tTag.textContent = seat.shortTag || '';
+
+          g.appendChild(tNum);
+          g.appendChild(tTag);
+          attachSeatEvents(g, seat, seats);
+          svg.appendChild(g);
+        });
+      });
+
+      // PRESIDENCIA EN EL CENTRO EXACTO DEL HUECO (con presente y voz y voto)
+      if (pres) {
+        const pCol = getSeatColors(pres);
+        const pg = svgEl('g', { class: 'seat-node' });
+        pg.appendChild(svgEl('circle', {
+          cx, cy: cy - 38, r: 44,
+          fill: pCol.fill,
+          stroke: '#d8b25a',
+          'stroke-width': '4'
+        }));
+
+        const pDark = pres.present && pres.vote !== 'none';
+        const pt1 = svgEl('text', {
+          x: cx, y: cy - 45,
+          'text-anchor': 'middle',
+          fill: pDark ? '#07100c' : '#f6f2eb',
+          'font-size': '10',
+          'font-weight': '900',
+          'font-family': 'Inter, sans-serif'
+        });
+        pt1.textContent = 'PRESIDENCIA';
+
+        const pt2 = svgEl('text', {
+          x: cx, y: cy - 31,
+          'text-anchor': 'middle',
+          fill: pDark ? '#07100c' : '#d8b25a',
+          'font-size': '8.5',
+          'font-weight': '800',
+          'font-family': 'JetBrains Mono, monospace'
+        });
+        pt2.textContent = pres.present ? 'PRESENTE' : 'AUSENTE';
+
+        const pt3 = svgEl('text', {
+          x: cx, y: cy - 18,
+          'text-anchor': 'middle',
+          fill: pDark ? '#07100c' : '#86efac',
+          'font-size': '7.5',
+          'font-weight': '800',
+          'font-family': 'JetBrains Mono, monospace'
+        });
+        pt3.textContent = pres.vote === 'none' ? 'VOZ Y VOTO' : pCol.label;
+
+        pg.appendChild(pt1);
+        pg.appendChild(pt2);
+        pg.appendChild(pt3);
+        attachSeatEvents(pg, pres, seats);
+        svg.appendChild(pg);
+      }
+
+      // 7 Secretarías de la Comisión Directiva en fila inferior (voz, sin voto)
+      const startX = 155, endX = 1025, cdY = 515;
+      cdOthers.forEach((seat, i) => {
+        const x = startX + (i / (cdOthers.length - 1)) * (endX - startX);
+        const g = svgEl('g', { class: 'seat-node' });
+        g.appendChild(svgEl('rect', {
+          x: x - 62, y: cdY - 19, width: 124, height: 36, rx: 9,
+          fill: seat.present ? '#113732' : '#181e21',
+          stroke: selectedSeatId === seat.id ? '#d8b25a' : (seat.present ? '#86efac' : '#4b5563'),
+          'stroke-width': selectedSeatId === seat.id ? '2.5' : '1.6'
+        }));
+        const tr = svgEl('text', {
+          x, y: cdY - 4,
+          'text-anchor': 'middle',
+          fill: '#f6f2eb',
+          'font-size': '9.5',
+          'font-weight': '800',
+          'font-family': 'Inter, sans-serif'
+        });
+        tr.textContent = seat.shortTag || '';
+        const ts = svgEl('text', {
+          x, y: cdY + 10,
+          'text-anchor': 'middle',
+          fill: seat.present ? '#86efac' : '#9ca3af',
+          'font-size': '7.8',
+          'font-weight': '700',
+          'font-family': 'JetBrains Mono, monospace'
+        });
+        ts.textContent = seat.present ? 'PRES. • SIN VOTO' : 'AUS. • SIN VOTO';
+        g.appendChild(tr);
+        g.appendChild(ts);
+        attachSeatEvents(g, seat, seats);
+        svg.appendChild(g);
+      });
+    }
+
+    function renderBoard() {
+      document.getElementById('boardTopic').textContent = appState.topic;
+      const fMap = { espera: '1. En Espera', debate: '2. En Debate', votacion: '3. En Votación', resultado: '4. Resultado' };
+      document.getElementById('boardFasePill').textContent = fMap[appState.fase] || appState.fase;
+
+      const seats = appState.seats;
+      const delegates = seats.filter((s) => s.id <= TOTAL_DELEGATES);
+      const presSeat = seats.find((s) => s.isPresident);
+
+      const present = delegates.filter((s) => s.present).length;
+      const absent = TOTAL_DELEGATES - present;
+
+      let affirmative = delegates.filter((s) => s.present && s.vote === 'A').length;
+      let negative = delegates.filter((s) => s.present && s.vote === 'N').length;
+      let abstention = delegates.filter((s) => s.present && s.vote === 'AB').length;
+
+      let desempateAplicado = false;
+      if (presSeat && presSeat.present && presSeat.vote !== 'none') {
+        if (affirmative === negative && affirmative > 0 && (presSeat.vote === 'A' || presSeat.vote === 'N')) {
+          if (presSeat.vote === 'A') affirmative++;
+          else negative++;
+          desempateAplicado = true;
+        }
+      }
+
+      const votesCast = affirmative + negative + abstention;
+      const hasQuorum = present >= QUORUM_MIN;
+      const majorityNeeded = present > 0 ? Math.floor(present / 2) + 1 : 0;
+
+      const isVotingPhase = appState.fase === 'votacion' || appState.fase === 'resultado';
+      const realVoters = delegates.filter((s) => s.present && s.vote !== 'none').length;
+      const notVoted = Math.max(0, present - realVoters);
+
+      document.getElementById('presentCount').textContent = isVotingPhase ? realVoters : present;
+      document.getElementById('absentCount').textContent = isVotingPhase ? notVoted : absent;
+      document.getElementById('presentLabel').textContent = isVotingPhase ? 'Votaron' : 'Presentes';
+      document.getElementById('absentLabel').textContent = isVotingPhase ? 'No Votaron' : 'Ausentes';
+
+      document.getElementById('affirmativeCount').textContent = affirmative;
+      document.getElementById('negativeCount').textContent = negative;
+      document.getElementById('abstentionCount').textContent = abstention;
+      document.getElementById('votesCastLabel').textContent = `votesCastemitidos({present} pres.)`;
+      document.getElementById('majorityReq').textContent = `Mayoría req.: ${hasQuorum ? majorityNeeded : '-'}`;
+      document.getElementById('quorumInline').textContent = `Quórum: present/{QUORUM_MIN}`;
+
+      const vMap = { A: 'AFIRMATIVO', N: 'NEGATIVO', AB: 'ABSTENCIÓN', none: 'Sin emitir' };
+      const pEstado = presSeat?.present ? 'PRESENTE' : 'AUSENTE';
+      document.getElementById('presVoteIndicator').textContent = `Presidencia CD: ${pEstado} • Voto: ${vMap[presSeat?.vote || 'none']}`;
+
+      const qBadge = document.getElementById('quorumBadge');
+      if (hasQuorum) {
+        qBadge.className = 'text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-affirmative/20 text-affirmative border border-affirmative/60';
+        qBadge.textContent = 'QUÓRUM ALCANZADO';
+      } else {
+        qBadge.className = 'text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-black/35 text-negative border border-negative/60';
+        qBadge.textContent = 'SIN QUÓRUM';
+      }
+
+      const rText = document.getElementById('resultText');
+      const rSub = document.getElementById('resultSubtext');
+      if (appState.fase === 'espera') {
+        rText.textContent = 'EN ESPERA';
+        rText.className = 'font-mono led-num text-lg sm:text-xl font-black text-stone-200 leading-none';
+        rSub.textContent = `present/{QUORUM_MIN} para quórum`;
+      } else if (appState.fase === 'debate') {
+        rText.textContent = 'EN DEBATE';
+        rText.className = 'font-mono led-num text-lg sm:text-xl font-black text-emerald-200 leading-none';
+        rSub.textContent = 'Tratamiento en recinto';
+      } else if (appState.fase === 'votacion') {
+        rText.textContent = 'VOTANDO';
+        rText.className = 'font-mono led-num text-lg sm:text-xl font-black text-abstention leading-none';
+        rSub.textContent = `votesCast/{present} votos`;
+      } else if (appState.fase === 'resultado') {
+        const aprobado = desempateAplicado ? presSeat.vote === 'A' : (affirmative >= majorityNeeded && hasQuorum);
+        rText.textContent = aprobado ? 'APROBADO' : 'RECHAZADO';
+        rText.className = aprobado
+          ? 'font-mono led-num text-lg sm:text-xl font-black text-affirmative leading-none'
+          : 'font-mono led-num text-lg sm:text-xl font-black text-negative leading-none';
+        rSub.textContent = desempateAplicado
+          ? `Desempate Presidencia (affirmative-{negative})`
+          : aprobado ? `${affirmative} afirmativos` : (!hasQuorum ? 'Sin quórum' : `Req.: ${majorityNeeded}`);
+      }
+
+      renderHemicycle(seats);
+      renderSelectedInfo(seats);
+    }
+
+    function renderVotar() {
+      const cardL = document.getElementById('cardLogin');
+      const cardS = document.getElementById('cardSession');
+      if (!currentUser) {
+        cardL.classList.remove('hidden');
+        cardS.classList.add('hidden');
+        return;
+      }
+      cardL.classList.add('hidden');
+      cardS.classList.remove('hidden');
+
+      document.getElementById('sessionName').textContent = `${currentUser.seat} — ${currentUser.career}`;
+      document.getElementById('sessionRoleBadge').textContent = currentUser.canVote ? `currentUser.rep•Vozyvoto`:`{currentUser.rep} • Sin voto`;
+
+      const s = appState.seats.find((x) => x.id === currentUser.id);
+      const isP = s ? s.present : false;
+      const hasV = s && s.vote !== 'none';
+
+      const btnP = document.getElementById('btnDarPresente');
+      btnP.disabled = connection !== 'live' || pending;
+      btnP.textContent = isP ? 'Presente Registrado (Clic para retirar)' : 'Dar el Presente';
+      btnP.className = isP
+        ? 'w-full py-3 rounded-xl font-extrabold text-sm uppercase tracking-wider bg-affirmative/20 border-affirmative text-affirmative'
+        : 'w-full py-3 rounded-xl font-extrabold text-sm uppercase tracking-wider bg-bordo hover:bg-bordoDark border-gold/60 text-ivory';
+
+      document.getElementById('votingTopicLabel').textContent = appState.topic;
+      const banner = document.getElementById('votingStatusBanner');
+      const isOpen = currentUser.canVote && appState.fase === 'votacion' && isP && (!hasV || currentUser.isPresident);
+
+      if (!currentUser.canVote) {
+        banner.className = 'rounded-xl border border-stone-600 bg-black/50 text-stone-300 p-2.5 text-center font-semibold text-xs uppercase';
+        banner.textContent = 'Secretaría de CD: asistencia sin voto en Asamblea';
+      } else if (appState.fase !== 'votacion') {
+        banner.className = 'rounded-xl border border-panelBorder bg-black/50 text-stone-400 p-2.5 text-center font-semibold text-xs uppercase';
+        banner.textContent = 'Votación cerrada por la Presidencia';
+      } else if (!isP) {
+        banner.className = 'rounded-xl border border-negative/50 bg-negative/10 text-negative p-2.5 text-center font-semibold text-xs uppercase';
+        banner.textContent = 'Debés dar el presente para votar';
+      } else if (hasV && !currentUser.isPresident) {
+        banner.className = 'rounded-xl border border-affirmative/50 bg-affirmative/10 text-affirmative p-2.5 text-center font-semibold text-xs uppercase';
+        banner.textContent = 'Tu voto ya fue registrado';
+      } else if (hasV && currentUser.isPresident) {
+        banner.className = 'rounded-xl border border-gold/60 bg-gold/15 text-gold p-2.5 text-center font-bold text-xs uppercase';
+        banner.textContent = 'Podés cambiar tu voto para desempatar';
+      } else {
+        banner.className = 'rounded-xl border border-affirmative/60 bg-affirmative/10 text-affirmative p-2.5 text-center font-bold text-xs uppercase';
+        banner.textContent = 'Votación abierta — Emití tu voto';
+      }
+
+      document.querySelectorAll('.btn-vote').forEach((b) => { b.disabled = !isOpen || connection !== 'live' || pending; });
+
+      const vBox = document.getElementById('voteRecordedBox');
+      if (hasV && currentUser.canVote) {
+        vBox.classList.remove('hidden');
+        const mMap = { A: 'AFIRMATIVO', N: 'NEGATIVO', AB: 'ABSTENCIÓN' };
+        document.getElementById('voteRecordedValue').textContent = mMap[s.vote] || s.vote;
+      } else {
+        vBox.classList.add('hidden');
+      }
+    }
+
+    function renderAdmin() {
+      const fMap = { espera: '1. EN ESPERA', debate: '2. EN DEBATE', votacion: '3. EN VOTACIÓN', resultado: '4. RESULTADO' };
+      document.getElementById('adminFaseStatus').textContent = fMap[appState.fase] || appState.fase.toUpperCase();
+      const inT = document.getElementById('inputTopic');
+      if (!topicDirty && inT.value !== appState.topic) inT.value = appState.topic;
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('opacity-0');
+      el.classList.add('opacity-100');
+      setTimeout(() => el.classList.remove('opacity-100'), 2400);
+    }
+
+    document.getElementById('inputTopic').addEventListener('input', () => { topicDirty = true; });
+    document.addEventListener('visibilitychange', refreshAssembly);
+    window.addEventListener('online', refreshAssembly);
+    window.addEventListener('offline', () => setConnection('offline', ++requestSequence));
+    setInterval(refreshAssembly, 6000);
+
+    setInterval(() => {
+      document.getElementById('liveClock').textContent = new Date().toLocaleTimeString('es-AR', {
+        hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit'
+      });
+    }, 1000);
+
+    initLoginOptions();
+    renderAll();
+    refreshAssembly();
+  </script>
+</body>
+</html>
