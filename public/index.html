@@ -185,7 +185,7 @@
       <div class="text-center mb-4">
         <span class="text-[10px] font-mono font-bold uppercase tracking-[0.2em] text-gold">Acreditación de Asamblea</span>
         <h2 class="text-xl font-black text-ivory mt-1">Ingreso a Mi Banca</h2>
-        <p class="text-xs text-stone-400 mt-1">Seleccioná tu banca o Presidencia de la CD e ingresá tu PIN.</p>
+        <p class="text-xs text-stone-400 mt-1">Seleccioná tu banca o Comisión Directiva e ingresá tu PIN.</p>
       </div>
       <div class="flex flex-col gap-3">
         <div>
@@ -266,8 +266,8 @@
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
           <button type="button" onclick="setFaseState('espera')" class="py-2.5 rounded-xl bg-stone-800 hover:bg-stone-700 text-stone-200 font-bold text-xs uppercase">1. Espera</button>
           <button type="button" onclick="setFaseState('debate')" class="py-2.5 rounded-xl bg-oasis/25 hover:bg-oasis/40 border border-oasis text-emerald-200 font-bold text-xs uppercase">2. Debate</button>
-          <button type="button" onclick="setFaseState('votacion')" class="py-2.5 rounded-xl bg-affirmative/20 hover:bg-affirmative/30 border border-affirmative text-affirmative font-extrabold text-xs uppercase">3. Votación</button>
-          <button type="button" onclick="setFaseState('resultado')" class="py-2.5 rounded-xl bg-negative/20 hover:bg-negative/30 border border-negative text-negative font-extrabold text-xs uppercase">4. Resultado</button>
+          <button type="button" onclick="setFaseState('votacion')" class="py-2.5 rounded-xl bg-affirmative/20 hover:bg-affirmative/30 border-affirmative text-affirmative font-extrabold text-xs uppercase">3. Votación</button>
+          <button type="button" onclick="setFaseState('resultado')" class="py-2.5 rounded-xl bg-negative/20 hover:bg-negative/30 border-negative text-negative font-extrabold text-xs uppercase">4. Resultado</button>
         </div>
         <div class="grid grid-cols-2 gap-2 pt-1 border-t border-panelBorder">
           <button type="button" onclick="resetVotesOnly()" class="py-2 rounded-xl bg-amber-950/60 hover:bg-amber-900/70 border border-abstention/60 text-abstention font-bold text-xs uppercase">Reiniciar Votos</button>
@@ -283,16 +283,16 @@
     const TOTAL_DELEGATES = 33;
     const QUORUM_MIN = 17;
 
-    // Comisión Directiva (8): solo Presidencia vota.
+    // Comisión Directiva (8): nombres reales cargados; solo Presidencia vota.
     const CD_BOARD = [
-      { id: 101, seat: "CD 01", shortTag: "PRESIDENCIA", career: "Comisión Directiva", rep: "Presidente del Centro de Estudiantes", canVote: true, isPresident: true },
-      { id: 102, seat: "CD 02", shortTag: "SEC. GRAL.", career: "Comisión Directiva", rep: "Secretaría General", canVote: false },
-      { id: 103, seat: "CD 03", shortTag: "ASUNTOS EST.", career: "Comisión Directiva", rep: "Asuntos Estudiantiles (Vacante)", canVote: false },
-      { id: 104, seat: "CD 04", shortTag: "REC. Y CULT.", career: "Comisión Directiva", rep: "Recreación y Cultura", canVote: false },
-      { id: 105, seat: "CD 05", shortTag: "AMBIENTE", career: "Comisión Directiva", rep: "Secretaría de Ambiente", canVote: false },
-      { id: 106, seat: "CD 06", shortTag: "FINANZAS", career: "Comisión Directiva", rep: "Secretaría de Finanzas", canVote: false },
-      { id: 107, seat: "CD 07", shortTag: "PRENSA", career: "Comisión Directiva", rep: "Prensa y Difusión", canVote: false },
-      { id: 108, seat: "CD 08", shortTag: "ACTAS", career: "Comisión Directiva", rep: "Secretaría de Actas", canVote: false }
+      { id: 101, seat: "CD 01", shortTag: "PRESIDENCIA", career: "Comisión Directiva", rep: "Luciano Villarreal — Presidente", canVote: true, isPresident: true },
+      { id: 102, seat: "CD 02", shortTag: "SEC. GRAL.", career: "Comisión Directiva", rep: "Florencia Salguero — Secretaria General", canVote: false },
+      { id: 103, seat: "CD 03", shortTag: "ASUNTOS EST.", career: "Comisión Directiva", rep: "Kiara Ibañez — Sec. de Asuntos Estudiantiles", canVote: false },
+      { id: 104, seat: "CD 04", shortTag: "REC. Y CULT.", career: "Comisión Directiva", rep: "Guillermo Sosa — Sec. de Recreación y Cultura", canVote: false },
+      { id: 105, seat: "CD 05", shortTag: "AMBIENTE", career: "Comisión Directiva", rep: "Giselle Echegaray — Sec. de Ambiente", canVote: false },
+      { id: 106, seat: "CD 06", shortTag: "FINANZAS", career: "Comisión Directiva", rep: "Braian Boissonnet — Sec. de Finanzas", canVote: false },
+      { id: 107, seat: "CD 07", shortTag: "PRENSA", career: "Comisión Directiva", rep: "Abigail Gómez — Sec. de Prensa y Difusión", canVote: false },
+      { id: 108, seat: "CD 08", shortTag: "ACTAS", career: "Comisión Directiva", rep: "Melisa Robledo — Sec. de Actas", canVote: false }
     ];
 
     // 33 Delegados Titulares con siglas oficiales
@@ -467,7 +467,9 @@
       CD_BOARD.forEach((m) => {
         const opt = document.createElement('option');
         opt.value = m.id;
-        opt.textContent = m.canVote ? `${m.seat} — m.rep(Vozyvoto)`:`{m.seat} — ${m.rep} (Sin voto)`;
+        opt.textContent = m.canVote
+          ? `${m.seat} — ${m.rep} (Voz y voto)`
+          : `${m.seat} — ${m.rep} (Sin voto)`;
         gCD.appendChild(opt);
       });
       select.appendChild(gCD);
@@ -558,7 +560,7 @@
       if (s.vote === 'A') return { fill: '#00e676', stroke: '#d8ffe9', label: 'AFIRMATIVO' };
       if (s.vote === 'N') return { fill: '#ff1744', stroke: '#ffd6dd', label: 'NEGATIVO' };
       if (s.vote === 'AB') return { fill: '#ffc400', stroke: '#fff3c4', label: 'ABSTENCIÓN' };
-      return { fill: '#0d8f79', stroke: '#86efac', label: 'PRESENTE' };
+      return { fill: '#00c853', stroke: '#a7f3d0', label: 'PRESENTE' };
     }
 
     function svgEl(tag, attrs = {}) {
@@ -573,13 +575,13 @@
       const col = getSeatColors(s);
       const votoTxt = s.canVote ? col.label : `${col.label} • SIN VOTO`;
       document.getElementById('selectedSeatInfo').innerHTML =
-        `<strong class="text-gold">s.seat</strong>·<spanclass="text-ivoryfont-bold">{s.career}</span> (s.rep)—<spanclass="font-bold">{votoTxt}</span>`;
+        `<strong class="text-gold">${s.seat}</strong> · <span class="text-ivory font-bold">${s.career}</span> (${s.rep}) — <span class="font-bold">${votoTxt}</span>`;
     }
 
     function attachSeatEvents(el, seat, seats) {
       const tip = document.getElementById('seatTooltip');
       const col = getSeatColors(seat);
-      const text = `${seat.seat} · seat.career({seat.rep}) — ${seat.canVote ? col.label : col.label + ' · SIN VOTO'}`;
+      const text = `${seat.seat} · ${seat.career} (${seat.rep}) — ${seat.canVote ? col.label : col.label + ' · SIN VOTO'}`;
       el.addEventListener('mouseenter', (e) => {
         tip.textContent = text;
         tip.classList.remove('hidden');
@@ -642,7 +644,7 @@
             'stroke-width': selectedSeatId === seat.id ? '3' : '1.8'
           }));
 
-          const darkText = seat.present && seat.vote !== 'none';
+          const darkText = seat.present;
           const tNum = svgEl('text', {
             x, y: y - 3,
             'text-anchor': 'middle',
@@ -681,7 +683,7 @@
           'stroke-width': '4'
         }));
 
-        const pDark = pres.present && pres.vote !== 'none';
+        const pDark = pres.present;
         const pt1 = svgEl('text', {
           x: cx, y: cy - 45,
           'text-anchor': 'middle',
@@ -723,17 +725,18 @@
       const startX = 155, endX = 1025, cdY = 515;
       cdOthers.forEach((seat, i) => {
         const x = startX + (i / (cdOthers.length - 1)) * (endX - startX);
+        const col = getSeatColors(seat);
         const g = svgEl('g', { class: 'seat-node' });
         g.appendChild(svgEl('rect', {
           x: x - 62, y: cdY - 19, width: 124, height: 36, rx: 9,
-          fill: seat.present ? '#113732' : '#181e21',
-          stroke: selectedSeatId === seat.id ? '#d8b25a' : (seat.present ? '#86efac' : '#4b5563'),
+          fill: seat.present ? col.fill : '#181e21',
+          stroke: selectedSeatId === seat.id ? '#d8b25a' : (seat.present ? col.stroke : '#4b5563'),
           'stroke-width': selectedSeatId === seat.id ? '2.5' : '1.6'
         }));
         const tr = svgEl('text', {
           x, y: cdY - 4,
           'text-anchor': 'middle',
-          fill: '#f6f2eb',
+          fill: seat.present ? '#07100c' : '#f6f2eb',
           'font-size': '9.5',
           'font-weight': '800',
           'font-family': 'Inter, sans-serif'
@@ -742,7 +745,7 @@
         const ts = svgEl('text', {
           x, y: cdY + 10,
           'text-anchor': 'middle',
-          fill: seat.present ? '#86efac' : '#9ca3af',
+          fill: seat.present ? '#07100c' : '#9ca3af',
           'font-size': '7.8',
           'font-weight': '700',
           'font-family': 'JetBrains Mono, monospace'
@@ -796,9 +799,9 @@
       document.getElementById('affirmativeCount').textContent = affirmative;
       document.getElementById('negativeCount').textContent = negative;
       document.getElementById('abstentionCount').textContent = abstention;
-      document.getElementById('votesCastLabel').textContent = `votesCastemitidos({present} pres.)`;
+      document.getElementById('votesCastLabel').textContent = `${votesCast} emitidos (${present} pres.)`;
       document.getElementById('majorityReq').textContent = `Mayoría req.: ${hasQuorum ? majorityNeeded : '-'}`;
-      document.getElementById('quorumInline').textContent = `Quórum: present/{QUORUM_MIN}`;
+      document.getElementById('quorumInline').textContent = `Quórum: ${present}/${QUORUM_MIN}`;
 
       const vMap = { A: 'AFIRMATIVO', N: 'NEGATIVO', AB: 'ABSTENCIÓN', none: 'Sin emitir' };
       const pEstado = presSeat?.present ? 'PRESENTE' : 'AUSENTE';
@@ -818,7 +821,7 @@
       if (appState.fase === 'espera') {
         rText.textContent = 'EN ESPERA';
         rText.className = 'font-mono led-num text-lg sm:text-xl font-black text-stone-200 leading-none';
-        rSub.textContent = `present/{QUORUM_MIN} para quórum`;
+        rSub.textContent = `${present}/${QUORUM_MIN} para quórum`;
       } else if (appState.fase === 'debate') {
         rText.textContent = 'EN DEBATE';
         rText.className = 'font-mono led-num text-lg sm:text-xl font-black text-emerald-200 leading-none';
@@ -826,7 +829,7 @@
       } else if (appState.fase === 'votacion') {
         rText.textContent = 'VOTANDO';
         rText.className = 'font-mono led-num text-lg sm:text-xl font-black text-abstention leading-none';
-        rSub.textContent = `votesCast/{present} votos`;
+        rSub.textContent = `${votesCast}/${present} votos`;
       } else if (appState.fase === 'resultado') {
         const aprobado = desempateAplicado ? presSeat.vote === 'A' : (affirmative >= majorityNeeded && hasQuorum);
         rText.textContent = aprobado ? 'APROBADO' : 'RECHAZADO';
@@ -834,7 +837,7 @@
           ? 'font-mono led-num text-lg sm:text-xl font-black text-affirmative leading-none'
           : 'font-mono led-num text-lg sm:text-xl font-black text-negative leading-none';
         rSub.textContent = desempateAplicado
-          ? `Desempate Presidencia (affirmative-{negative})`
+          ? `Desempate Presidencia (${affirmative}-${negative})`
           : aprobado ? `${affirmative} afirmativos` : (!hasQuorum ? 'Sin quórum' : `Req.: ${majorityNeeded}`);
       }
 
@@ -854,7 +857,7 @@
       cardS.classList.remove('hidden');
 
       document.getElementById('sessionName').textContent = `${currentUser.seat} — ${currentUser.career}`;
-      document.getElementById('sessionRoleBadge').textContent = currentUser.canVote ? `currentUser.rep•Vozyvoto`:`{currentUser.rep} • Sin voto`;
+      document.getElementById('sessionRoleBadge').textContent = currentUser.canVote ? `${currentUser.rep} • Voz y voto` : `${currentUser.rep} • Sin voto`;
 
       const s = appState.seats.find((x) => x.id === currentUser.id);
       const isP = s ? s.present : false;
@@ -864,7 +867,7 @@
       btnP.disabled = connection !== 'live' || pending;
       btnP.textContent = isP ? 'Presente Registrado (Clic para retirar)' : 'Dar el Presente';
       btnP.className = isP
-        ? 'w-full py-3 rounded-xl font-extrabold text-sm uppercase tracking-wider bg-affirmative/20 border-affirmative text-affirmative'
+        ? 'w-full py-3 rounded-xl font-extrabold text-sm uppercase tracking-wider bg-affirmative/25 border-2 border-affirmative text-affirmative glow-green'
         : 'w-full py-3 rounded-xl font-extrabold text-sm uppercase tracking-wider bg-bordo hover:bg-bordoDark border-gold/60 text-ivory';
 
       document.getElementById('votingTopicLabel').textContent = appState.topic;
