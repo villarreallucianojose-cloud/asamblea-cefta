@@ -51,8 +51,16 @@
     .glow-green { box-shadow: 0 0 18px rgba(0, 230, 118, 0.30), inset 0 0 8px rgba(0, 230, 118, 0.12); }
     .nav-tab.active { background-color: #7a0e19; color: #ffffff; border-color: #d8b25a; }
     button:disabled { opacity: 0.45; cursor: not-allowed; }
-    .seat-node { transition: transform 0.16s ease, filter 0.16s ease; cursor: pointer; }
-    .seat-node:hover { transform: scale(1.14); filter: brightness(1.22); }
+    .seat-node {
+      transition: transform 0.14s ease, filter 0.14s ease;
+      transform-box: fill-box;
+      transform-origin: center;
+      cursor: pointer;
+    }
+    .seat-node:hover {
+      transform: scale(1.08);
+      filter: brightness(1.18);
+    }
   </style>
 </head>
 <body class="min-h-screen chamber-bg flex flex-col">
@@ -266,8 +274,8 @@
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
           <button type="button" onclick="setFaseState('espera')" class="py-2.5 rounded-xl bg-stone-800 hover:bg-stone-700 text-stone-200 font-bold text-xs uppercase">1. Espera</button>
           <button type="button" onclick="setFaseState('debate')" class="py-2.5 rounded-xl bg-oasis/25 hover:bg-oasis/40 border border-oasis text-emerald-200 font-bold text-xs uppercase">2. Debate</button>
-          <button type="button" onclick="setFaseState('votacion')" class="py-2.5 rounded-xl bg-affirmative/20 hover:bg-affirmative/30 border-affirmative text-affirmative font-extrabold text-xs uppercase">3. Votación</button>
-          <button type="button" onclick="setFaseState('resultado')" class="py-2.5 rounded-xl bg-negative/20 hover:bg-negative/30 border-negative text-negative font-extrabold text-xs uppercase">4. Resultado</button>
+          <button type="button" onclick="setFaseState('votacion')" class="py-2.5 rounded-xl bg-affirmative/20 hover:bg-affirmative/30 border border-affirmative text-affirmative font-extrabold text-xs uppercase">3. Votación</button>
+          <button type="button" onclick="setFaseState('resultado')" class="py-2.5 rounded-xl bg-negative/20 hover:bg-negative/30 border border-negative text-negative font-extrabold text-xs uppercase">4. Resultado</button>
         </div>
         <div class="grid grid-cols-2 gap-2 pt-1 border-t border-panelBorder">
           <button type="button" onclick="resetVotesOnly()" class="py-2 rounded-xl bg-amber-950/60 hover:bg-amber-900/70 border border-abstention/60 text-abstention font-bold text-xs uppercase">Reiniciar Votos</button>
