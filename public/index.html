@@ -52,14 +52,11 @@
     .nav-tab.active { background-color: #7a0e19; color: #ffffff; border-color: #d8b25a; }
     button:disabled { opacity: 0.45; cursor: not-allowed; }
     .seat-node {
-      transition: transform 0.14s ease, filter 0.14s ease;
-      transform-box: fill-box;
-      transform-origin: center;
       cursor: pointer;
+      transition: filter 0.12s ease;
     }
     .seat-node:hover {
-      transform: scale(1.08);
-      filter: brightness(1.18);
+      filter: brightness(1.22) drop-shadow(0 0 6px rgba(216, 178, 90, 0.55));
     }
   </style>
 </head>
@@ -357,6 +354,7 @@
 
     let appState = buildInitialState();
     let revision = -1;
+    let lastStateJson = '';
     let currentUser = null;
     let selectedSeatId = 101;
     let memberPin = '';
@@ -383,9 +381,8 @@
 
     function acceptState(snapshot) {
       if (!snapshot || !snapshot.state || !Number.isInteger(snapshot.revision) || snapshot.revision <= revision) return;
-      revision = snapshot.revision;
       const { seats, ...state } = snapshot.state;
-      appState = {
+      const nextState = {
         topic: state.topic || 'Tratamiento del Orden del Día (33 Bancas + Presidencia CD)',
         fase: state.fase || 'espera',
         seats: ALL_MEMBERS.map((member) => {
@@ -397,6 +394,11 @@
           };
         })
       };
+      revision = snapshot.revision;
+      const nextJson = JSON.stringify(nextState);
+      if (nextJson === lastStateJson) return;
+      lastStateJson = nextJson;
+      appState = nextState;
       renderAll();
     }
 
